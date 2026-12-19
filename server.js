@@ -244,12 +244,19 @@ function handle(p, m) {
 
 function leave(p, voluntary) {
   const room = p.room;
-  if (!room) { if (voluntary) return; return; }
+  if (!room) return;
   const g = room.game;
   if (g) {
-    p.connected = false;
-    if (voluntary) { p.room = null; }
-    if (p.alive) {
+    /* ゲーム中の退出: 部屋には「切断した人」として残し、この接続は新しい部屋に入れるようにする */
+    let member = p;
+    if (voluntary) {
+      member = Object.assign({}, p, { connected: false, conn: null });
+      room.players.set(p.id, member);
+      p.room = null;
+    } else {
+      p.connected = false;
+    }
+    if (member.alive) {
       const dead = killMany(room, [p.id], 'disconnect');
       announceDead(room, dead);
     }
@@ -259,7 +266,8 @@ function leave(p, voluntary) {
     afterChange(room);
   } else {
     room.players.delete(p.id);
-    p.room = null; p.connected = false;
+    p.room = null;
+    if (!voluntary) p.connected = false; /* 自分から退出しただけなら接続は生きている */
     broadcast(room, { t: 'left', id: p.id });
     if (room.players.size === 0) { destroyRoom(room); return; }
     if (room.hostId === p.id) room.hostId = room.players.keys().next().value;
@@ -427,23 +435,30 @@ function assignCells(room) {
   });
   need.forEach((p) => sendTo(p, { t: 'assign', cell: p.assign }));
 }
+function teleportToCorridor(p, cellIdx) {
+  const c = MapData.cells[cellIdx];
+  p.x = c.cx + (Math.random() - 0.5) * 1.6; p.z = c.cz - 1.7; p.yaw = Math.PI;
+  p.tpUntil = Date.now() + 500; /* 直前の古い位置情報で上書きされないようにする */
+  sendTo(p, { t: 'teleport', x: p.x, z: p.z, yaw: p.yaw });
+}
 function moveTick(room) {
   const g = room.game;
   if (!g || g.phase !== 'move') return;
   let changed = false;
-  livingPlayers(room).forEach((p) => {
-    if (p.cell >= 0) return;
-    for (let i = 0; i < MapData.cells.length; i++) {
-      const d = g.doors[i];
-      if (d.locked) continue;
-      const r = MapData.cells[i].inside;
-      if (p.x >= r.x1 && p.x <= r.x2 && p.z >= r.z1 && p.z <= r.z2) {
-        d.locked = true; d.open = false; d.owner = p.id; p.cell = i; changed = true;
-        sendTo(p, { t: 'assign', cell: -1 });
-        break;
-      }
+  const waiting = livingPlayers(room).filter((p) => p.cell < 0);
+  for (let i = 0; i < MapData.cells.length; i++) {
+    const d = g.doors[i], r = MapData.cells[i].inside;
+    const inside = waiting.filter((p) => p.cell < 0 && p.x >= r.x1 && p.x <= r.x2 && p.z >= r.z1 && p.z <= r.z2);
+    if (!inside.length) continue;
+    if (d.locked) { /* すでに別の人が入っている独房: 全員を廊下へ戻す */
+      inside.forEach((q) => teleportToCorridor(q, i)); changed = true; continue;
     }
-  });
+    /* 2人以上が同時に入ったらランダムで1人だけ残す */
+    const winner = pick(inside);
+    d.locked = true; d.open = false; d.owner = winner.id; winner.cell = i; changed = true;
+    sendTo(winner, { t: 'assign', cell: -1 });
+    inside.forEach((q) => { if (q !== winner) teleportToCorridor(q, i); });
+  }
   if (changed) {
     broadcastDoors(room);
     assignCells(room);
@@ -572,6 +587,7 @@ function afterChange(room) {
 function onPos(room, p, m) {
   const g = room.game;
   if (!g) return;
+  if (p.tpUntil && Date.now() < p.tpUntil) return;
   const x = Number(m.x), z = Number(m.z), yaw = Number(m.yaw);
   if (!isFinite(x) || !isFinite(z) || !isFinite(yaw)) return;
   const b = MapData.bounds;

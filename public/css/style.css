@@ -169,11 +169,13 @@ body.touch #lock-hint { display: none; }
 .row { display: flex; gap: 10px; justify-content: center; } .row .btn { flex: 1; }
 
 /* タッチ操作 */
-#joy, #btn-dash, #btn-item, #btn-hypno { display: none; }
+#joy, #btn-dash, #btn-mute, #btn-item, #btn-hypno { display: none; }
 body.touch #joy { display: block; position: absolute; left: calc(24px + env(safe-area-inset-left)); bottom: calc(46px + env(safe-area-inset-bottom)); width: 130px; height: 130px; border-radius: 50%; background: rgba(255, 255, 255, .1); border: 2px solid rgba(255, 255, 255, .28); touch-action: none; z-index: 3; }
 #joy-knob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px; border-radius: 50%; background: rgba(255, 255, 255, .45); }
 .round { position: absolute; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); background: rgba(20, 24, 30, .72); color: var(--fg); font-weight: 700; font-size: 13px; touch-action: none; z-index: 3; cursor: pointer; }
 body.touch #btn-dash { display: block; width: 82px; height: 82px; right: calc(22px + env(safe-area-inset-right)); bottom: calc(46px + env(safe-area-inset-bottom)); }
+body.touch #btn-mute { display: block; width: 64px; height: 64px; right: calc(116px + env(safe-area-inset-right)); bottom: calc(46px + env(safe-area-inset-bottom)); font-size: 11px; line-height: 1.2; border-color: var(--green); }
+#btn-mute.muted { border-color: var(--red); color: var(--red); }
 #btn-dash.on { background: var(--accent); color: var(--accent-fg); }
 #btn-item { display: block; width: 74px; height: 74px; right: calc(22px + env(safe-area-inset-right)); bottom: calc(140px + env(safe-area-inset-bottom)); border-color: #c77dff; }
 body:not(.touch) #btn-item { right: calc(24px + env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); width: auto; height: auto; border-radius: 10px; padding: 10px 16px; }

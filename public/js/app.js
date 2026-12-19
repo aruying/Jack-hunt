@@ -69,6 +69,7 @@
       case 'suits': onSuits(m); break;
       case 'state': onState(m); break;
       case 'assign': G.assign = m.cell; G.pathTimer = 0; break;
+      case 'teleport': G.x = m.x; G.z = m.z; G.yaw = m.yaw; G.pitch = 0; toast('同じ独房に入ったため、廊下に戻された', true, 4000); break;
       case 'dead': onDead(m); break;
       case 'answered': G.answered = m.suit; renderAnswer(); break;
       case 'myresult': G.myResult = m; break;
@@ -114,9 +115,15 @@
     if (Voice.micState() === 'on') { Voice.setUserMuted(!Voice.isUserMuted()); updateMicBtn(); return; }
     Voice.enableMic().then(updateMicBtn);
   });
-  $('mic-chip').addEventListener('click', function () {
-    if (Voice.micState() === 'on') Voice.setUserMuted(!Voice.isUserMuted()); else Voice.enableMic();
-  });
+  function toggleMute() {
+    if (Voice.micState() === 'on') {
+      Voice.setUserMuted(!Voice.isUserMuted());
+      toast(Voice.isUserMuted() ? 'マイクをミュートした' : 'ミュートを解除した', false, 1500);
+    } else Voice.enableMic().then(function (ok) { if (!ok) toast('マイクを使えません(ブラウザの許可を確認してください)', true, 4000); updateMicBtn(); });
+    updateMicBtn();
+  }
+  $('mic-chip').addEventListener('click', toggleMute);
+  $('btn-mute').addEventListener('click', toggleMute);
 
   function getName() { return ($('name').value || '').trim(); }
   $('btn-create').addEventListener('click', function () {
@@ -436,6 +443,7 @@
   function typing(e) { var t = e.target; return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'); }
   window.addEventListener('keydown', function (e) {
     if (typing(e)) return;
+    if (e.code === 'KeyV' && !e.repeat && (G.screen === 'game' || G.screen === 'lobby')) { toggleMute(); return; }
     if (!gameActive()) return;
     G.keys[e.code] = true;
     if (e.code === 'KeyF') interact();
@@ -675,9 +683,13 @@
     } else pr.hidden = true;
     /* マイク表示 */
     var mc = $('mic-chip'), st = Voice.micState();
-    var txt = st === 'on' ? (Voice.isUserMuted() ? 'マイク: ミュート' : (Voice.transmitting() ? 'マイク: 送信中' : 'マイク: 自動ミュート中')) : 'マイク: オフ(タップで許可)';
+    var txt = st === 'on' ? (Voice.isUserMuted() ? 'マイク: ミュート中(Vで解除)' : (Voice.transmitting() ? 'マイク: 送信中(Vでミュート)' : 'マイク: 自動ミュート中')) : 'マイク: オフ(タップで許可)';
     if (mc.textContent !== txt) mc.textContent = txt;
     mc.className = 'chip ' + (st === 'on' ? (Voice.transmitting() ? 'on talk' : 'on') : 'off');
+    var mb = $('btn-mute'), muted = st !== 'on' || Voice.isUserMuted();
+    var mt = st !== 'on' ? 'マイク許可' : (muted ? 'ミュート中' : 'マイクON');
+    if (mb.textContent !== mt) mb.textContent = mt;
+    mb.classList.toggle('muted', muted);
   }
 
   /* 声の聞こえ方(距離20mで完全に聞こえなくなる) */
