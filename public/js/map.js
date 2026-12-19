@@ -53,7 +53,7 @@
   room('設備室', 120, 525, 385, 650, 0x6b7277, true, true);
   room('控室A', 385, 525, 505, 650, 0xa5a095, true, false);
   room('控室B', 505, 525, 650, 650, 0xa5a095, true, false);
-  room('会議場', 650, 258, 970, 650, 0xb6b3aa, false, false, true);
+  room('会議場', 650, 258, 970, 650, 0xb6b3aa, true, false, true);
   room('廊下', 970, 258, 1010, 650, 0x9d9b94, true, false, true);
   room('医務室', 1010, 258, 1230, 390, 0xd2dadd, true, true, true);
   room('図書室', 1230, 258, 1535, 390, 0x9c7e5d, true, true);

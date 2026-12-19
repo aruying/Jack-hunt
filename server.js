@@ -1,5 +1,5 @@
 'use strict';
-/* 背中のスート — ゲームサーバー(依存ライブラリなし / Node.js 18 以上)
+/* 独房 — ゲームサーバー(依存ライブラリなし / Node.js 18 以上)
    静的ファイル配信 + 自前の WebSocket 実装 + ゲーム進行 */
 const http = require('http');
 const fs = require('fs');

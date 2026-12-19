@@ -10,7 +10,7 @@
     mirror: { name: '鏡', img: 'img/mirror.png', desc: '自分のスートがわかる。' },
     crystal: { name: '水晶', img: 'img/crystal.png', desc: '自分のスートではないものが2つ、ランダムでわかる。' },
     choice: { name: 'チョイス', img: 'img/choice.png', desc: 'スートを1つ選ぶと、それが自分のスートかどうかがわかる。' },
-    hypno: { name: '催眠薬', img: 'img/hypno.png', desc: '使うと催眠状態になる。8m以内のプレイヤーを狙って右クリック(スマホは「催眠をかける」ボタン)で、その人を催眠にかける。かけられた人は次の日、他のプレイヤーのスートが違うスートに見える。かけられるのは1人だけ。' }
+    hypno: { name: '催眠薬', img: 'img/hypno.png', desc: '使うと催眠状態になる。8m以内のプレイヤーを狙って左クリック(スマホは「催眠をかける」ボタン)で、その人を催眠にかける。かけられた人は次の日、他のプレイヤーのスートが違うスートに見える。かけられるのは1人だけ。' }
   };
   var ITEM_KEYS = ['mirror', 'crystal', 'choice', 'hypno'];
   var PHASE_LABEL = { roles: '役職確認', countdown: 'スタートまで', free: '自由時間', move: '移動時間', answer: '回答時間', reveal: '結果発表まで', result: '結果' };
@@ -46,6 +46,8 @@
   function bigResult(html, cls) {
     var b = $('bigresult'); b.className = ''; b.innerHTML = html; void b.offsetWidth; b.classList.add('show', cls);
   }
+  /* 回答中(PC)は視点操作をやめてカーソルを出す */
+  function freeCursorPhase() { return !IS_TOUCH && G.alive && G.phase.name === 'answer' && !G.answered; }
   function speakPhase(n) { return n === 'countdown' || n === 'free'; }
 
   /* ---------------- 通信 ---------------- */
@@ -240,7 +242,7 @@
     if (n === 'move') { toast(G.alive ? '独房に入れ! 扉の前で「F」(スマホはタップ)で開ける' : '観戦中', false, 4500); }
     if (n === 'answer') {
       $('banner').className = '';
-      if (G.alive) { G.answered = null; renderAnswer(); $('answer-panel').hidden = false; }
+      if (G.alive) { G.answered = null; renderAnswer(); $('answer-panel').hidden = false; releasePointer(); }
       if (G.worldReady) { World.setPath(null); G.pathDots = []; }
     } else { $('answer-panel').hidden = true; $('confirm').hidden = true; }
     if (n === 'reveal') { $('banner').className = 'count'; }
@@ -341,7 +343,12 @@
   $('confirm-no').addEventListener('click', function () { $('confirm').hidden = true; pendingSuit = null; });
   $('confirm-yes').addEventListener('click', function () {
     $('confirm').hidden = true;
-    if (pendingSuit && !G.answered && G.phase.name === 'answer') send({ t: 'answer', suit: pendingSuit });
+    if (pendingSuit && !G.answered && G.phase.name === 'answer') {
+      send({ t: 'answer', suit: pendingSuit });
+      G.answered = pendingSuit; renderAnswer();
+      /* 選択が終わったら自動で視点操作に戻す(この「はい」のクリックが操作として扱われる) */
+      if (!IS_TOUCH && canvasEl.requestPointerLock) { try { canvasEl.requestPointerLock(); } catch (e) { /* */ } }
+    }
     pendingSuit = null;
   });
   function renderAnswer() {
@@ -408,7 +415,7 @@
     else if (m.kind === 'choice') { html = 'チョイス: ' + suitHTML(m.suit) + ' は' + (m.same ? ' <b style="color:#5df08a">あなたのスートです</b>' : ' <b style="color:var(--red)">あなたのスートではありません</b>'); log = '<b>チョイス</b> ' + suitHTML(m.suit) + (m.same ? ' は自分' : ' は自分ではない'); }
     else if (m.kind === 'hypno') {
       G.hypnoMode = true; updateHypnoUI();
-      html = '催眠状態になった。近くのプレイヤーを狙って' + (IS_TOUCH ? '「催眠をかける」ボタン' : '右クリック'); log = '<b>催眠薬</b> 使用(今日のうちに1人にかける)';
+      html = '催眠状態になった。近くのプレイヤーを狙って' + (IS_TOUCH ? '「催眠をかける」ボタン' : '左クリック'); log = '<b>催眠薬</b> 使用(今日のうちに1人にかける)';
     } else if (m.kind === 'hypnoDone') {
       G.hypnoMode = false; updateHypnoUI();
       html = esc(m.name) + ' に催眠をかけた。次の日から効果が出る'; log = '<b>催眠薬</b> ' + esc(m.name) + ' にかけた';
@@ -458,7 +465,7 @@
   var canvasEl = $('c');
   function releasePointer() { if (document.pointerLockElement) document.exitPointerLock(); }
   canvasEl.addEventListener('click', function () {
-    if (IS_TOUCH || !gameActive()) return;
+    if (IS_TOUCH || !gameActive() || freeCursorPhase()) return;
     if (!document.pointerLockElement && canvasEl.requestPointerLock) { try { canvasEl.requestPointerLock(); } catch (e) { /* */ } }
   });
   document.addEventListener('pointerlockchange', function () { G.locked = document.pointerLockElement === canvasEl; $('lock-hint').hidden = G.locked || IS_TOUCH; });
@@ -468,7 +475,7 @@
     G.pitch = Math.max(-1.35, Math.min(1.35, G.pitch));
   });
   window.addEventListener('mousedown', function (e) {
-    if (e.button === 2 && G.locked) { e.preventDefault(); doHypno(); }
+    if (e.button === 0 && G.locked && G.hypnoMode) { doHypno(); }
   });
   canvasEl.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
@@ -673,7 +680,12 @@
     var w = World.roomAt(G.x, G.z); if (w !== HUD.where) { $('where').textContent = w; HUD.where = w; }
     /* 扉の案内 */
     var pr = $('prompt');
-    if (G.alive && (ph.name === 'free' || ph.name === 'move')) {
+    var fc = freeCursorPhase();
+    $('lock-hint').hidden = G.locked || IS_TOUCH || fc;
+    document.body.classList.toggle('cursor-free', fc);
+    if (G.hypnoMode && G.hypnoTarget && !IS_TOUCH && G.alive) {
+      pr.textContent = '左クリックで ' + nameOf(G.hypnoTarget) + ' に催眠をかける'; pr.hidden = false;
+    } else if (G.alive && (ph.name === 'free' || ph.name === 'move')) {
       var i = nearestDoor();
       if (i >= 0) {
         var d = G.doors[i];

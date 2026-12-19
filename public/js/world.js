@@ -79,11 +79,11 @@ var World = (function () {
   /* ---------------- 構築 ---------------- */
   function build() {
     unit = new THREE.BoxGeometry(1, 1, 1);
-    lightMat = new THREE.MeshBasicMaterial({ color: 0xfff6d6 });
-    ceilMat = new THREE.MeshBasicMaterial({ color: 0xcdc9bf });
+    lightMat = new THREE.MeshBasicMaterial({ color: 0xffe6b0 });
+    ceilMat = new THREE.MeshBasicMaterial({ color: 0x3b3a38 });
     tileTex = makeTileTex();
 
-    var grass = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x56803f }));
+    var grass = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x2c4326 }));
     grass.position.set(75, -0.03, 45); scene.add(grass);
     floorM(X(105), Z(70), X(1515), Z(865), 0x8c908b, 1);
     floorM(X(120), Z(75), X(1500), Z(255), 0xc79a5a, 2);
@@ -94,6 +94,10 @@ var World = (function () {
       floorM(r.x1, r.z1, r.x2, r.z2, r.col, 3, r.tile);
       if (r.roof) ceilingM(r.x1, r.z1, r.x2, r.z2);
     });
+
+    /* 運動広場以外は全て屋根で覆う */
+    var roof = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2c2b2a }));
+    roof.scale.set(X(1515) - X(105), 1, Z(865) - Z(258) + 0.4); roof.position.set((X(105) + X(1515)) / 2, 3.25, (Z(258) - 0.2 + Z(865) + 0.2) / 2); scene.add(roof);
 
     /* 壁 */
     M.boxes.forEach(function (b) { blk(b.x1, b.z1, b.x2, b.z2, b.y0, b.y1, b.color, b.solid); });
@@ -517,18 +521,21 @@ var World = (function () {
   }
 
   /* ---------------- 初期化 ---------------- */
-  var SKY = 0xa9c9e4;
+  var SKY = 0x090c11;
   function init(cv) {
     canvas = cv;
     renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     scene = new THREE.Scene();
     scene.background = new THREE.Color(SKY);
-    scene.fog = new THREE.Fog(SKY, 90, 330);
+    scene.fog = new THREE.Fog(SKY, 18, 120);
     camera = new THREE.PerspectiveCamera(72, 1, 0.15, 700);
     camera.rotation.order = 'YXZ';
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x6f7868, 0.95));
-    var sun = new THREE.DirectionalLight(0xfff0d6, 0.55); sun.position.set(-40, 90, 30); scene.add(sun);
+    scene.add(new THREE.HemisphereLight(0x9aa6c0, 0x2a2e33, 0.5));
+    var moon = new THREE.DirectionalLight(0x8a9bc4, 0.16); moon.position.set(-40, 90, 30); scene.add(moon);
+    /* 手元を照らす弱い明かり(視点に付いてくる) */
+    scene.add(camera);
+    var torch = new THREE.PointLight(0xffe2b0, 0.9, 17, 1.6); torch.position.set(0, 0.1, 0.2); camera.add(torch);
     unit = new THREE.BoxGeometry(1, 1, 1);
     makeSuitTextures();
     build();

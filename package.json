@@ -1,7 +1,7 @@
 {
-  "name": "senaka-no-suit",
+  "name": "dokubou",
   "version": "1.0.0",
-  "description": "背中のスート - 3〜16人で遊ぶ3D推理ゲーム",
+  "description": "独房 - 3〜16人で遊ぶ3D推理ゲーム",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

@@ -1,11 +1,11 @@
 :root {
-  --bg: #0f1217;
-  --panel: #181c24;
-  --panel2: #212733;
+  --bg: #08090b;
+  --panel: #121418;
+  --panel2: #1a1d23;
   --line: rgba(255, 255, 255, .14);
   --fg: #eef0f3;
   --muted: #9aa3b0;
-  --accent: #e0a33a;
+  --accent: #c98f35;
   --accent-fg: #1a1405;
   --red: #ff5a5f;
   --green: #3fbf5a;
@@ -20,14 +20,16 @@ button, input { font-family: inherit; }
 
 .screen { position: fixed; inset: 0; display: none; }
 .screen.active { display: flex; }
-#screen-home, #screen-join { align-items: center; justify-content: center; padding: 16px; background: radial-gradient(1200px 700px at 50% -10%, #232b3a, var(--bg)); }
+#screen-home, #screen-join { align-items: center; justify-content: center; padding: 16px; background: repeating-linear-gradient(90deg, transparent 0 58px, rgba(255, 255, 255, .035) 58px 64px), radial-gradient(900px 600px at 50% -10%, #2a1a1a, var(--bg)); }
 .overlay { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(8, 10, 14, .96); overflow: auto; }
 .overlay.active { display: flex; }
 .overlay.lost { z-index: 99; }
 
 .card { width: 100%; max-width: 400px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 28px 24px; display: flex; flex-direction: column; gap: 12px; }
 .card.wide { max-width: 520px; }
-.logo { margin: 0; font-size: 34px; font-weight: 900; letter-spacing: .06em; text-align: center; }
+.logo { margin: 0; font-size: 48px; font-weight: 900; letter-spacing: .5em; padding-left: .5em; text-align: center; color: #d8d2c4; text-shadow: 0 0 22px rgba(160, 30, 30, .45); }
+.logo::after { content: ''; display: block; width: 56px; height: 3px; margin: 10px auto 0; background: #8f2a2a; }
+body.cursor-free #crosshair { display: none; }
 .lead { margin: 0 0 8px; text-align: center; color: var(--muted); font-size: 13px; }
 h2 { margin: 0; font-size: 20px; }
 label { font-size: 12px; color: var(--muted); letter-spacing: .06em; }
@@ -46,7 +48,7 @@ input:focus-visible, button:focus-visible { outline: 2px solid var(--accent); ou
 .x { background: none; border: 0; color: var(--muted); font-size: 28px; line-height: 1; cursor: pointer; padding: 0 6px; }
 
 /* ロビー */
-#screen-lobby { flex-direction: column; background: radial-gradient(1200px 700px at 50% -10%, #232b3a, var(--bg)); padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+#screen-lobby { flex-direction: column; background: repeating-linear-gradient(90deg, transparent 0 58px, rgba(255, 255, 255, .03) 58px 64px), radial-gradient(900px 600px at 50% -10%, #2a1a1a, var(--bg)); padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
 .lobby-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 14px 16px; gap: 8px; }
 .lobby-head #btn-leave { justify-self: start; }
 .code-wrap { text-align: center; display: flex; flex-direction: column; line-height: 1.1; }
