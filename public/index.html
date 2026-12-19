@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101319">
+<title>背中のスート</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ホーム -->
+<section id="screen-home" class="screen active">
+  <div class="card">
+    <h1 class="logo">背中のスート</h1>
+    <p class="lead">自分の背中にあるマークは、自分だけが見えない。</p>
+    <label for="name">プレイヤー名</label>
+    <input id="name" maxlength="10" placeholder="名前を入力(10文字まで)" autocomplete="off">
+    <button id="btn-create" class="btn primary">ルーム作成</button>
+    <button id="btn-join" class="btn">ルーム参加</button>
+    <p id="home-msg" class="msg" role="alert"></p>
+  </div>
+</section>
+
+<!-- ルーム参加(コード入力) -->
+<section id="screen-join" class="screen">
+  <div class="card">
+    <h2>ルームに参加</h2>
+    <label for="code">4桁のパスワード</label>
+    <input id="code" class="code-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="0000" autocomplete="off">
+    <button id="btn-enter" class="btn primary">入室する</button>
+    <button id="btn-join-back" class="btn ghost">戻る</button>
+    <p id="join-msg" class="msg" role="alert"></p>
+  </div>
+</section>
+
+<!-- ロビー -->
+<section id="screen-lobby" class="screen">
+  <header class="lobby-head">
+    <button id="btn-leave" class="btn small ghost">退出</button>
+    <div class="code-wrap"><span>パスワード</span><b id="room-code">0000</b></div>
+    <button id="btn-settings" class="gear" aria-label="ゲーム設定">
+      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h0A1.7 1.7 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56h0a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v0A1.7 1.7 0 0 0 21 10.91H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1.03z"/></svg>
+    </button>
+  </header>
+  <main class="lobby-main">
+    <h2>参加者 <span id="count">1</span> / 16</h2>
+    <ul id="plist" class="plist"></ul>
+  </main>
+  <footer class="lobby-foot">
+    <button id="btn-mic" class="btn small">マイクをオンにする</button>
+    <button id="btn-start" class="btn primary big" disabled>スタート</button>
+    <p id="start-note" class="note"></p>
+  </footer>
+</section>
+
+<!-- ゲーム画面 -->
+<section id="screen-game" class="screen">
+  <canvas id="c"></canvas>
+  <div id="crosshair"></div>
+
+  <div id="hud-top">
+    <div class="hud-row"><span id="hud-day"></span><span id="hud-label"></span><b id="hud-time"></b></div>
+    <div id="gauge"><i id="gauge-fill"></i></div>
+  </div>
+
+  <div id="hud-left">
+    <div id="role-chip" class="chip"></div>
+    <div id="status-chip" class="chip" hidden></div>
+    <div id="spy-panel" class="chip" hidden>
+      <div class="spy-row"><span>自分のスートではない</span><b id="spy-hint" class="suit"></b></div>
+      <div class="spy-row"><span>判明したハンター</span><b id="spy-hunters">まだ不明</b></div>
+    </div>
+  </div>
+
+  <div id="mm-wrap" class="chip"><canvas id="mm"></canvas><div id="where"></div></div>
+
+  <div id="prompt" hidden></div>
+  <div id="banner"></div>
+  <div id="bigresult"></div>
+  <div id="item-result" class="chip" hidden></div>
+  <div id="toasts"></div>
+
+  <div id="mic-chip" class="chip" role="button" tabindex="0">マイク</div>
+  <div id="lock-hint" class="chip">クリックして視点操作(Esc で解除)</div>
+
+  <div id="answer-panel" hidden>
+    <p id="answer-title">自分の背中のスートは?</p>
+    <div class="suit-row">
+      <button class="suit-btn red" data-suit="H" aria-label="ハート">&#9829;</button>
+      <button class="suit-btn" data-suit="S" aria-label="スペード">&#9824;</button>
+      <button class="suit-btn" data-suit="C" aria-label="クラブ">&#9827;</button>
+      <button class="suit-btn red" data-suit="D" aria-label="ダイヤ">&#9830;</button>
+    </div>
+    <p id="answer-state"></p>
+  </div>
+  <div id="confirm" hidden>
+    <div class="confirm-card">
+      <p><b id="confirm-suit" class="suit"></b> でいいですか?</p>
+      <div class="row"><button id="confirm-no" class="btn">いいえ</button><button id="confirm-yes" class="btn primary">はい</button></div>
+    </div>
+  </div>
+
+  <div id="joy"><i id="joy-knob"></i></div>
+  <button id="btn-dash" class="round">ダッシュ</button>
+  <button id="btn-item" class="round item" hidden>アイテム<small>E</small></button>
+  <button id="btn-hypno" class="round hypno" hidden>催眠をかける</button>
+
+  <div id="item-panel" hidden>
+    <div class="item-card">
+      <div class="item-head"><b>アイテム</b><button id="item-close" class="x" aria-label="閉じる">&times;</button></div>
+      <div id="item-grid"></div>
+      <div id="item-detail" hidden></div>
+      <ul id="item-log"></ul>
+    </div>
+  </div>
+  <div id="bigmap" hidden><canvas id="bigmap-c"></canvas><span class="bigmap-note">M または タップで閉じる</span></div>
+</section>
+
+<!-- 役職配布(上に重ねる) -->
+<section id="screen-role" class="overlay">
+  <div class="role-card">
+    <p class="role-lead">あなたの役職</p>
+    <h1 id="role-name"></h1>
+    <div class="role-block"><h3>勝利条件</h3><p id="role-win"></p></div>
+    <div class="role-block"><h3>特殊ルール</h3><ul id="role-rules"></ul></div>
+    <p class="role-timer"><b id="role-timer">10</b> 秒後にゲームが始まります</p>
+  </div>
+</section>
+
+<!-- 結果 -->
+<section id="screen-over" class="overlay">
+  <div class="card wide">
+    <p class="role-lead">ゲーム終了</p>
+    <h1 id="over-title"></h1>
+    <ul id="over-roles" class="roles-list"></ul>
+    <button id="btn-back" class="btn primary">ロビーに戻る</button>
+  </div>
+</section>
+
+<!-- ゲーム設定 -->
+<div id="modal-settings" class="modal" hidden>
+  <div class="modal-card">
+    <div class="modal-head"><h2>ゲーム設定</h2><button id="set-close" class="x" aria-label="閉じる">&times;</button></div>
+    <p id="set-note" class="note"></p>
+    <div class="set-row">
+      <span class="set-label">スパイ</span>
+      <div class="seg" id="seg-spy"><button data-v="1">あり</button><button data-v="0">なし</button></div>
+    </div>
+    <div class="set-row col">
+      <div class="set-line"><span class="set-label">自由時間</span><b id="free-val">180秒</b></div>
+      <input id="free-range" type="range" min="30" max="6000" step="10" value="180">
+      <div class="range-ends"><span>30秒</span><span>6000秒</span></div>
+    </div>
+    <div class="set-row col">
+      <span class="set-label">ジョーカーのアイテム初期個数</span>
+      <div id="set-items"></div>
+    </div>
+  </div>
+</div>
+
+<div id="conn-lost" class="overlay lost" hidden>
+  <div class="card"><h2>接続が切れました</h2><p>通信が途切れました。ページを再読み込みしてください。</p><button class="btn primary" onclick="location.reload()">再読み込み</button></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/map.js"></script>
+<script src="js/world.js"></script>
+<script src="js/voice.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
