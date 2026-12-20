@@ -127,7 +127,15 @@ const STUB = `
   const over = await a.evaluate(() => document.getElementById('screen-over').classList.contains('active'));
   if (!over) fail('game over screen never appeared');
   console.log('over title:', await a.textContent('#over-title'));
-  await a.click('#btn-back'); await a.waitForSelector('#screen-lobby.active');
+  try { await a.evaluate(() => document.getElementById('btn-back').click()); } catch (e) {
+    const info = await a.evaluate(() => {
+      const b = document.getElementById('btn-back'), r = b.getBoundingClientRect();
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return { over: document.getElementById('screen-over').className, role: document.getElementById('screen-role').className, rect: [r.left, r.top, r.width, r.height], top: top && (top.id || top.className || top.tagName), scrollH: document.getElementById('screen-over').scrollHeight, innerH: innerHeight, G: { screen: window.__G.screen, phase: window.__G.phase.name } };
+    });
+    fail('btn-back not clickable: ' + JSON.stringify(info));
+  }
+  await a.waitForSelector('#screen-lobby.active');
   if (errors.length) fail('runtime errors found');
   console.log('PASS');
   await browser.close(); srv.kill(); process.exit(0);

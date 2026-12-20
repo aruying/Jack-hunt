@@ -29,7 +29,8 @@ button, input { font-family: inherit; }
 .card.wide { max-width: 520px; }
 .logo { margin: 0; font-size: 48px; font-weight: 900; letter-spacing: .5em; padding-left: .5em; text-align: center; color: #d8d2c4; text-shadow: 0 0 22px rgba(160, 30, 30, .45); }
 .logo::after { content: ''; display: block; width: 56px; height: 3px; margin: 10px auto 0; background: #8f2a2a; }
-body.cursor-free #crosshair { display: none; }
+body.cursor-free #redfx { position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, rgba(170, 12, 12, .5), rgba(100, 0, 0, .94)); }
+#crosshair { display: none; }
 .lead { margin: 0 0 8px; text-align: center; color: var(--muted); font-size: 13px; }
 h2 { margin: 0; font-size: 20px; }
 label { font-size: 12px; color: var(--muted); letter-spacing: .06em; }

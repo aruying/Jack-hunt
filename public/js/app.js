@@ -70,6 +70,7 @@
       case 'doors': G.doors = m.doors; World.applyDoors(m.doors, false); break;
       case 'suits': onSuits(m); break;
       case 'state': onState(m); break;
+      case 'spydead': toast('スパイが死亡しました', true, 9000); break;
       case 'assign': G.assign = m.cell; G.pathTimer = 0; break;
       case 'teleport': G.x = m.x; G.z = m.z; G.yaw = m.yaw; G.pitch = 0; toast('同じ独房に入ったため、廊下に戻された', true, 4000); break;
       case 'dead': onDead(m); break;
@@ -216,8 +217,9 @@
         G.players[p.id] = { id: p.id, name: p.name, alive: true, px: 0, pz: 0, av: null, gav: null };
         if (p.id !== G.id) G.players[p.id].av = World.addAvatar(p.id, p.name);
       });
+      G.fx = null; $('redfx').style.opacity = 0;
     }
-    G.roster = m.players;
+    G.roster = m.players; refreshTable();
     $('role-chip').innerHTML = 'あなた: <span style="color:' + { joker: '#c77dff', hunter: '#ff7b5a', spy: '#5ad1ff' }[m.role] + '">' + m.roleName + '</span>';
     $('spy-panel').hidden = m.role !== 'spy';
     $('status-chip').hidden = true;
@@ -248,10 +250,7 @@
     if (n === 'reveal') { $('banner').className = 'count'; }
     if (n === 'result') {
       $('banner').className = ''; $('banner').textContent = '';
-      if (G.myResult) {
-        if (G.myResult.ok) bigResult('\u3007<small>正解!</small>', 'ok');
-        else bigResult('\u00d7<small>' + (G.myResult.answered ? '不正解…' : '未入力…') + ' 死亡</small>', 'ng');
-      }
+      if (G.myResult && G.myResult.ok) bigResult('\u3007<small>正解!</small>', 'ok');
     }
     if (n !== 'free' && n !== 'move' && n !== 'answer') { closeItemPanel(); }
   }
@@ -289,6 +288,11 @@
       av.tx = e[1]; av.tz = e[2]; av.tyaw = e[3]; av.moving = !!e[4]; av.run = !!e[6];
     }
   }
+  function refreshTable() {
+    if (!G.worldReady) return;
+    World.setTableNames(G.roster.map(function (p) { var q = G.players[p.id]; return { name: p.name, dead: !!q && !q.alive }; }));
+  }
+  /* 死亡ログは出さない。自分が死んだときは赤い画面でゆっくり倒れる */
   function onDead(m) {
     m.list.forEach(function (d) {
       var p = G.players[d.id];
@@ -296,18 +300,15 @@
         p.alive = false;
         if (p.av) { p.av.x = p.av.tx = d.x; p.av.z = p.av.tz = d.z; p.av.yaw = p.av.tyaw = d.yaw; World.setDead(p.av, true); World.setSuit(p.av, null); }
       }
-      var why = { timeout: '独房に入れず死亡', wrong: 'スートを間違えて死亡', spy: 'スパイの死亡に巻き込まれて死亡', disconnect: '切断' }[d.cause] || '死亡';
       if (d.id === G.id) {
         G.alive = false; G.assign = -1; World.setPath(null); G.pathDots = [];
         $('status-chip').hidden = false; $('status-chip').textContent = '死亡(観戦中)';
         $('answer-panel').hidden = true; $('confirm').hidden = true; closeItemPanel(); $('btn-item').hidden = true;
-        $('btn-hypno').hidden = true; G.hypnoMode = false;
-        if (G.phase.name === 'move') bigResult('\u00d7<small>独房に入れなかった…</small>', 'ng');
-        toast('あなたは' + why + 'しました', true, 5000);
-      } else toast(d.name + ' が' + why, true, 4500);
+        $('btn-hypno').hidden = true; G.hypnoMode = false; $('banner').className = ''; $('banner').textContent = '';
+        G.fx = { t0: performance.now() };
+      }
     });
-    /* 死んだ人が増えたので、自分の画面でスートを隠す */
-    if (!G.alive) Object.keys(G.players).forEach(function (id) { var p = G.players[id]; if (p.gav) { /* ゴースト表示のまま */ } });
+    refreshTable();
   }
 
   function onGameOver(m) {
@@ -628,8 +629,10 @@
 
   /* ---------------- 毎フレームの更新 ---------------- */
   var WALK = 4.2, RUN = 7.4, R = 0.4;
+  function fxTime() { return G.fx ? (performance.now() - G.fx.t0) / 1000 : -1; }
   function canMoveNow() {
     var n = G.phase.name;
+    if (G.fx && fxTime() < 3.2) return false;
     if (!G.alive) return n !== 'roles';
     return n === 'free' || n === 'move' || n === 'answer' || n === 'reveal' || n === 'result';
   }
@@ -733,8 +736,19 @@
     if (G.screen !== 'game' || !G.worldReady) return;
     if (G.spawned) { updateMove(dt); unstick(); }
     var cam = World.camera();
-    cam.position.set(G.x, 1.6 + (moving ? Math.sin(G.bob) * 0.04 : 0), G.z);
-    cam.rotation.set(G.pitch, G.yaw, 0);
+    var drop = 0, roll = 0, tilt = 0;
+    if (G.fx) {
+      var ft = fxTime(), fall = Math.min(1, ft / 2.6); fall = fall * fall * (3 - 2 * fall);
+      var rec = ft > 3.0 ? Math.min(1, (ft - 3.0) / 1.3) : 0, f = fall * (1 - rec);
+      drop = 1.25 * f; roll = 1.4 * f; tilt = -0.3 * f;
+      var op = ft < 0.25 ? ft / 0.25 * 0.8 : (ft < 3.2 ? 0.8 : Math.max(0, 0.8 - (ft - 3.2) / 1.8 * 0.8));
+      $('redfx').style.opacity = op.toFixed(3);
+      if (ft > 5.2) { G.fx = null; $('redfx').style.opacity = 0; }
+    }
+    cam.position.set(G.x, 1.6 + (moving ? Math.sin(G.bob) * 0.04 : 0) - drop, G.z);
+    cam.rotation.set(G.pitch + tilt, G.yaw, roll);
+    var ph0 = G.phase.name;
+    World.setRange(G.x, G.z, G.spawned && ph0 !== 'roles' && (G.alive ? speakPhase(ph0) : true));
     World.updateDoors(dt);
     var t = now / 1000;
     Object.keys(G.players).forEach(function (id) {

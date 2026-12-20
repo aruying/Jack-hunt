@@ -18,7 +18,7 @@ const ROLE_TEXT = {
   joker: {
     name: 'ジョーカー',
     win: 'ハンターが全滅したら勝利',
-    rules: ['スパイが死ぬと、あなたも死亡する', '特殊アイテムを所持している', '他のプレイヤーが死ぬたびに、アイテムをランダムで1つ獲得する']
+    rules: ['スパイが死んだ2日後に、あなたも死亡する(例: 2日目にスパイが死亡 → 4日目の回答時間が終わると死亡)', '特殊アイテムを所持している', '他のプレイヤーが死ぬたびに、アイテムをランダムで1つ獲得する']
   },
   hunter: {
     name: 'ハンター',
@@ -507,6 +507,9 @@ function resolveAnswers(room) {
   });
   const dead = killMany(room, wrong, 'wrong');
   announceDead(room, dead);
+  /* スパイの死亡から2日後の回答時間が終わったら、ジョーカーも死ぬ */
+  const jk = [...room.players.values()].find((p) => p.role === 'joker');
+  if (g.spyDeathDay != null && g.day >= g.spyDeathDay + 2 && jk && jk.alive) announceDead(room, killMany(room, [jk.id], 'spy'));
   g.pendingWin = checkWinResult(room);
   setPhase(room, 'result', sec(3));
 }
@@ -527,10 +530,13 @@ function killMany(room, ids, cause) {
     dead.push({ id: p.id, name: p.name, cause: c, x: p.x, z: p.z, yaw: p.yaw });
   };
   ids.forEach((id) => kill(room.players.get(id), cause));
-  /* スパイが死ぬとジョーカーも死ぬ */
+  /* スパイが死んだら、その2日後にジョーカーが死ぬ(ここでは日付を記録してジョーカーに知らせるだけ) */
   const spy = [...room.players.values()].find((p) => p.role === 'spy');
   const joker = [...room.players.values()].find((p) => p.role === 'joker');
-  if (spy && !spy.alive && joker && joker.alive) kill(joker, 'spy');
+  if (spy && !spy.alive && g.spyDeathDay == null) {
+    g.spyDeathDay = Math.max(1, g.day);
+    if (joker && joker.alive) sendTo(joker, { t: 'spydead' });
+  }
   /* ジョーカーはほかのプレイヤーが死ぬたびにアイテムを得る */
   if (joker && joker.alive) {
     let gained = 0;
@@ -547,14 +553,11 @@ function checkWinResult(room) {
   const all = [...room.players.values()];
   const joker = all.find((p) => p.role === 'joker');
   const hunters = all.filter((p) => p.role === 'hunter');
-  const spy = all.find((p) => p.role === 'spy');
-  const jokerDead = !joker.alive;
   const huntersGone = hunters.every((h) => !h.alive);
-  if (!jokerDead && !huntersGone) return null;
-  if (jokerDead && !huntersGone) return { winner: 'hunter', text: 'ジョーカーが死亡!ハンターチームの勝利' };
-  if (!jokerDead && huntersGone) return { winner: 'joker', text: 'ハンターが全滅!ジョーカーとスパイの勝利' };
-  if (spy && spy.alive) return { winner: 'spy', text: 'ジョーカーとハンターが全滅!スパイの勝利' };
-  return { winner: 'draw', text: 'ジョーカーとハンターが同時に全滅!引き分け' };
+  /* ハンター全滅はジョーカー側の勝ち。ジョーカーが同時に死んでいても(全員同時に死亡しても)ジョーカーの勝利 */
+  if (huntersGone) return { winner: 'joker', text: 'ハンターが全滅!ジョーカーとスパイの勝利' };
+  if (!joker.alive) return { winner: 'hunter', text: 'ジョーカーが死亡!ハンターチームの勝利' };
+  return null;
 }
 function checkWin(room) {
   const r = checkWinResult(room);
@@ -660,4 +663,4 @@ setInterval(() => {
 }, 66);
 
 server.listen(PORT, () => console.log('listening on ' + PORT + (TS !== 1 ? ' (time scale x' + TS + ')' : '')));
-module.exports = { server };
+module.exports = { server, _t: { killMany, checkWinResult, resolveAnswers } };

@@ -10,6 +10,7 @@ var World = (function () {
   var unit;
   var pathMesh = null, PATH_MAX = 160;
   var labelSprites = [];
+  var tableCanvas = null, tableTex = null, tableList = [], rangeDisc = null, rangeRing = null;
 
   function lam(c) { return matCache[c] || (matCache[c] = new THREE.MeshLambertMaterial({ color: c })); }
   function blk(x1, z1, x2, z2, y0, y1, color, solid) {
@@ -58,6 +59,45 @@ var World = (function () {
       l.scale.set(1.4, 0.06, 0.6);
       l.position.set(x1 + (i + 0.5) * w / nx, 3.18, z1 + (j + 0.5) * d / nz); scene.add(l);
     }
+  }
+
+  function drawTable() {
+    if (!tableCanvas) return;
+    var g = tableCanvas.getContext('2d'), W = tableCanvas.width, H = tableCanvas.height, list = tableList, n = list.length;
+    g.fillStyle = '#5e3c21'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(230,220,200,.35)'; g.lineWidth = 6; g.strokeRect(10, 10, W - 20, H - 20);
+    if (n) {
+      var cols = n > 8 ? 4 : (n > 3 ? 2 : 1), rows = Math.ceil(n / cols);
+      var cw = (W - 60) / cols, ch = (H - 60) / rows, fs = Math.max(20, Math.min(58, ch * 0.5));
+      g.font = '700 ' + fs + 'px "Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      list.forEach(function (p, i) {
+        var cx = 30 + (i % cols + 0.5) * cw, cy = 30 + (Math.floor(i / cols) + 0.5) * ch;
+        var maxW = cw - 24;
+        g.fillStyle = p.dead ? '#8b7360' : '#f1ead8';
+        g.fillText(p.name, cx, cy, maxW);
+        if (p.dead) {
+          var tw = Math.min(maxW, g.measureText(p.name).width) / 2 + 10, th = fs * 0.62;
+          g.strokeStyle = '#e02a2a'; g.lineWidth = Math.max(5, fs / 7); g.lineCap = 'round';
+          g.beginPath(); g.moveTo(cx - tw, cy - th); g.lineTo(cx + tw, cy + th); g.moveTo(cx + tw, cy - th); g.lineTo(cx - tw, cy + th); g.stroke();
+        }
+      });
+    }
+    tableTex.needsUpdate = true;
+  }
+  function setTableNames(list) { tableList = list || []; drawTable(); }
+  /* 自分の声が届く範囲(半径20m)を床に薄い黄色で表示 */
+  function buildRange() {
+    var col = 0xffe27a;
+    rangeDisc = new THREE.Mesh(new THREE.CircleGeometry(20, 80).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.11, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }));
+    rangeRing = new THREE.Mesh(new THREE.RingGeometry(19.6, 20, 96).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.38, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7 }));
+    rangeDisc.position.y = 0.11; rangeRing.position.y = 0.115; rangeDisc.visible = rangeRing.visible = false;
+    scene.add(rangeDisc); scene.add(rangeRing);
+  }
+  function setRange(x, z, show) {
+    if (!rangeDisc) return;
+    rangeDisc.visible = rangeRing.visible = !!show;
+    if (show) { rangeDisc.position.x = rangeRing.position.x = x; rangeDisc.position.z = rangeRing.position.z = z; }
   }
 
   /* ---------------- 看板 ---------------- */
@@ -110,6 +150,7 @@ var World = (function () {
     buildLabels();
     buildDoors();
     buildPathDots();
+    buildRange();
   }
 
   function buildCells() {
@@ -152,6 +193,12 @@ var World = (function () {
     var tb = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.8, 40), lam(0x7a4f2a));
     tb.scale.set(h.tableA, 1, h.tableB); tb.position.set(h.cx, 0.4, h.cz); scene.add(tb);
     statics.push({ x1: h.cx - h.tableA + 0.5, x2: h.cx + h.tableA - 0.5, z1: h.cz - h.tableB + 0.3, z2: h.cz + h.tableB - 0.3 });
+    /* 机の上に参加者の名前(死亡した人は赤い×で消される) */
+    tableCanvas = document.createElement('canvas'); tableCanvas.width = 1024; tableCanvas.height = 530;
+    tableTex = new THREE.CanvasTexture(tableCanvas);
+    var tp = new THREE.Mesh(new THREE.PlaneGeometry(h.tableA * 1.4, h.tableB * 1.4).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tableTex, color: 0xd8d2c4 }));
+    tp.position.set(h.cx, 0.815, h.cz); scene.add(tp);
+    drawTable();
     for (var k = 0; k < 24; k++) {
       var an = k / 24 * Math.PI * 2, ex = h.cx + Math.cos(an) * (h.tableA + 1.1), ez = h.cz + Math.sin(an) * (h.tableB + 1.1);
       blk(ex - 0.25, ez - 0.25, ex + 0.25, ez + 0.25, 0, 0.9, 0x40444c, false);
@@ -560,6 +607,7 @@ var World = (function () {
     collides: collides, applyDoors: applyDoors, updateDoors: updateDoors, doors: function () { return doors; },
     addAvatar: addAvatar, removeAvatar: removeAvatar, clearAvatars: clearAvatars, avatars: avatars,
     stepAvatar: stepAvatar, setSuit: setSuit, setDead: setDead, setGhost: setGhost, setGlow: setGlow, setName: setName,
+    setTableNames: setTableNames, setRange: setRange,
     pathTo: pathTo, setPath: setPath, roomAt: roomAt, raycastDoors: raycastDoors
   };
 })();
