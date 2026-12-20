@@ -86,11 +86,11 @@ var World = (function () {
     tableTex.needsUpdate = true;
   }
   function setTableNames(list) { tableList = list || []; drawTable(); }
-  /* 自分の声が届く範囲(半径20m)を床に薄い黄色で表示 */
+  /* 自分の声が届く範囲(半径5m)を床に薄い黄色で表示 */
   function buildRange() {
     var col = 0xffe27a;
-    rangeDisc = new THREE.Mesh(new THREE.CircleGeometry(20, 80).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.11, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }));
-    rangeRing = new THREE.Mesh(new THREE.RingGeometry(19.6, 20, 96).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.38, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7 }));
+    rangeDisc = new THREE.Mesh(new THREE.CircleGeometry(5, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.11, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }));
+    rangeRing = new THREE.Mesh(new THREE.RingGeometry(4.88, 5, 72).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.38, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -7, polygonOffsetUnits: -7 }));
     rangeDisc.position.y = 0.11; rangeRing.position.y = 0.115; rangeDisc.visible = rangeRing.visible = false;
     scene.add(rangeDisc); scene.add(rangeRing);
   }

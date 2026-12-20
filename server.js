@@ -157,7 +157,7 @@ function sanitizeSettings(s, cur) {
   const out = JSON.parse(JSON.stringify(cur));
   if (!s || typeof s !== 'object') return out;
   if (typeof s.spy === 'boolean') out.spy = s.spy;
-  if (s.freeTime !== undefined) { const f = Math.round(Number(s.freeTime)); if (isFinite(f)) out.freeTime = clamp(f, 30, 6000); }
+  if (s.freeTime !== undefined) { const f = Math.round(Number(s.freeTime)); if (isFinite(f)) out.freeTime = clamp(f, 30, 600); }
   if (s.items && typeof s.items === 'object') {
     ITEM_KEYS.forEach((k) => { if (s.items[k] !== undefined) { const n = Math.round(Number(s.items[k])); if (isFinite(n)) out.items[k] = clamp(n, 0, 10); } });
   }
@@ -638,7 +638,7 @@ function onHypno(room, p, m) {
   if (!g || !p.alive || p.role !== 'joker' || !p.hypnoMode) return;
   const t = room.players.get(Number(m.target));
   if (!t || !t.alive || t.id === p.id) return;
-  if (Math.hypot(t.x - p.x, t.z - p.z) > 9) return;
+  if (Math.hypot(t.x - p.x, t.z - p.z) > 4.6) return; /* 狙える範囲は4m(通信の遅れ分だけ少し余裕を持たせる) */
   g.hypnoNext.add(t.id);
   p.hypnoMode = false;
   sendTo(p, { t: 'itemres', kind: 'hypnoDone', name: t.name });

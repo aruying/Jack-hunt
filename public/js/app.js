@@ -10,7 +10,7 @@
     mirror: { name: '鏡', img: 'img/mirror.png', desc: '自分のスートがわかる。' },
     crystal: { name: '水晶', img: 'img/crystal.png', desc: '自分のスートではないものが2つ、ランダムでわかる。' },
     choice: { name: 'チョイス', img: 'img/choice.png', desc: 'スートを1つ選ぶと、それが自分のスートかどうかがわかる。' },
-    hypno: { name: '催眠薬', img: 'img/hypno.png', desc: '使うと催眠状態になる。8m以内のプレイヤーを狙って左クリック(スマホは「催眠をかける」ボタン)で、その人を催眠にかける。かけられた人は次の日、他のプレイヤーのスートが違うスートに見える。かけられるのは1人だけ。' }
+    hypno: { name: '催眠薬', img: 'img/hypno.png', desc: '使うと催眠状態になる。4m以内のプレイヤーを狙って左クリック(スマホは「催眠をかける」ボタン)で、その人を催眠にかける。かけられた人は次の日、他のプレイヤーのスートが違うスートに見える。かけられるのは1人だけ。' }
   };
   var ITEM_KEYS = ['mirror', 'crystal', 'choice', 'hypno'];
   var PHASE_LABEL = { roles: '役職確認', countdown: 'スタートまで', free: '自由時間', move: '移動時間', answer: '回答時間', reveal: '結果発表まで', result: '結果' };
@@ -433,7 +433,7 @@
     Object.keys(G.players).forEach(function (id) {
       var p = G.players[id]; if (!p.av || !p.alive) return;
       var dx = p.av.x - G.x, dz = p.av.z - G.z, dist = Math.hypot(dx, dz);
-      if (dist > 8 || dist < 0.3) return;
+      if (dist > 4 || dist < 0.3) return;
       var ang = Math.atan2(-dx, -dz), diff = Math.abs(Math.atan2(Math.sin(ang - G.yaw), Math.cos(ang - G.yaw)));
       if (diff < bd) { bd = diff; best = Number(id); }
     });
@@ -707,7 +707,7 @@
     mb.classList.toggle('muted', muted);
   }
 
-  /* 声の聞こえ方(距離20mで完全に聞こえなくなる) */
+  /* 声の聞こえ方(距離5mで完全に聞こえなくなる) */
   function voiceGain(id) {
     var ph = G.phase.name;
     if (ph === 'lobby' || ph === 'over') return 1;
@@ -716,8 +716,8 @@
     if (G.alive) { if (!p.alive || !speakPhase(ph)) return 0; }
     else if (p.alive && !speakPhase(ph)) return 0;
     var d = Math.hypot((p.px || 0) - G.x, (p.pz || 0) - G.z);
-    if (d >= 20) return 0;
-    return Math.pow(1 - d / 20, 1.4);
+    if (d >= 5) return 0;
+    return Math.pow(1 - d / 5, 1.4);
   }
   Voice.setGainFn(voiceGain);
   function updateVoiceTx() {
